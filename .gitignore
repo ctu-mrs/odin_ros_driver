@@ -7,3 +7,8 @@ recorddata/
 *.swo
 
 __pycache__
+
+# rosbags recorded from the tmux session (any subfolder, e.g. rosbag2_*/, lab_1/)
+/tmux/*/
+/tmux/**/*.mcap
+/tmux/**/*.db3
