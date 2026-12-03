@@ -6,14 +6,13 @@
  * The raw cloud is captured row-group by row-group over the whole frame period, but it is
  * published with a single timestamp. Every point carries an "offset_time" field [s] relative
  * to the header stamp. This node buffers the high-rate odometry (odom -> body, ~100 Hz),
- * interpolates the body pose at each point's own acquisition time and transforms the points:
+ * interpolates the body pose at each point's own acquisition time and transforms the points
+ * into the lidar frame at the reference time (frame start, stamp + time_offset):
  *
- *   p_odom = T_odom_body(t_i) * T_body_lidar * p_lidar,     t_i = stamp + time_offset + offset_time_i
+ *   p_ref = T_ref^-1 * T_i * p_lidar,     T_i = T_odom_body(t_i) * T_body_lidar,
+ *                                         t_i = stamp + time_offset + offset_time_i
  *
- * Output modes (parameter "output_mode"):
- *   "odom"  : cloud expressed in the odometry frame (like cloud_slam). Independent of TF timing.
- *   "lidar" : cloud expressed in the lidar frame at the reference time (stamp + time_offset),
- *             i.e. p_ref = T_ref^-1 * T_i * p_lidar. Consumers still need TF at the stamp.
+ * The output keeps the lidar frame_id and is stamped with the reference time.
  *
  * Since odometry arrives with latency (~0.2 s), clouds are queued until odometry covering the
  * whole frame is available, or dropped after "max_wait".
@@ -97,7 +96,6 @@ private:
   std::optional<Eigen::Isometry3d> getBodyToLidar(const std::string& lidar_frame);
 
   // parameters
-  std::string output_mode_;
   double      time_offset_;
   double      max_wait_;
   double      odom_buffer_duration_;
@@ -107,7 +105,6 @@ private:
   // state
   std::deque<PoseStamped>  odom_buffer_;
   std::deque<PendingCloud> cloud_queue_;
-  std::string              odom_frame_;
   std::string              body_frame_;
 
   std::optional<Eigen::Isometry3d> T_body_lidar_;
@@ -129,17 +126,11 @@ CloudDeskewNode::CloudDeskewNode(const rclcpp::NodeOptions& options) : rclcpp::N
   const auto odom_topic      = declare_parameter<std::string>("odom_topic", "odin1/odometry_highfreq");
   const auto cloud_out_topic = declare_parameter<std::string>("cloud_out_topic", "odin1/cloud_deskewed");
 
-  output_mode_          = declare_parameter<std::string>("output_mode", "odom");  // "odom" or "lidar"
   time_offset_          = declare_parameter<double>("time_offset", 0.0);          // [s] added to the cloud stamp
   max_wait_             = declare_parameter<double>("max_wait", 0.5);             // [s] max wait for odometry
   odom_buffer_duration_ = declare_parameter<double>("odom_buffer_duration", 2.0);  // [s]
   max_odom_gap_         = declare_parameter<double>("max_odom_gap", 0.15);         // [s] max gap to interpolate over
   remove_invalid_       = declare_parameter<bool>("remove_invalid", true);         // drop zero (low-confidence) points
-
-  if (output_mode_ != "odom" && output_mode_ != "lidar") {
-    RCLCPP_WARN(get_logger(), "Unknown output_mode '%s', falling back to 'odom'", output_mode_.c_str());
-    output_mode_ = "odom";
-  }
 
   tf_buffer_   = std::make_shared<tf2_ros::Buffer>(get_clock());
   tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
@@ -158,7 +149,6 @@ CloudDeskewNode::CloudDeskewNode(const rclcpp::NodeOptions& options) : rclcpp::N
                                        << "\n  cloud_in_topic:  " << sub_cloud_->get_topic_name()
                                        << "\n  odom_topic:      " << sub_odom_->get_topic_name()
                                        << "\n  cloud_out_topic: " << pub_cloud_->get_topic_name()
-                                       << "\n  output_mode:     " << output_mode_
                                        << "\n  time_offset:     " << time_offset_ << " s");
 }
 
@@ -189,7 +179,6 @@ void CloudDeskewNode::callbackOdometry(const nav_msgs::msg::Odometry::ConstShare
     }
   }
 
-  odom_frame_ = msg->header.frame_id;
   body_frame_ = msg->child_frame_id;
 
   odom_buffer_.push_back(pose);
@@ -387,7 +376,6 @@ bool CloudDeskewNode::deskew(const PendingCloud& pending) {
 
   const Eigen::Isometry3d T_ol_ref     = *T_ob_ref * *T_bl;
   const Eigen::Isometry3d T_ol_ref_inv = T_ol_ref.inverse();
-  const bool              to_odom      = output_mode_ == "odom";
 
   const int off_x = floatFieldOffset(in, "x");
   const int off_y = floatFieldOffset(in, "y");
@@ -398,7 +386,7 @@ bool CloudDeskewNode::deskew(const PendingCloud& pending) {
   const size_t point_step = in.point_step;
 
   sensor_msgs::msg::PointCloud2 out;
-  out.header.frame_id = to_odom ? odom_frame_ : in.header.frame_id;
+  out.header.frame_id = in.header.frame_id;
   out.header.stamp    = fromNs(pending.t_start_ns);
   out.fields          = in.fields;
   out.is_bigendian    = in.is_bigendian;
@@ -408,7 +396,7 @@ bool CloudDeskewNode::deskew(const PendingCloud& pending) {
   // offset_time is constant within a row group, so the transform is cached and only
   // re-interpolated when it changes
   float             cached_dt = std::numeric_limits<float>::quiet_NaN();
-  Eigen::Isometry3d T_cached  = Eigen::Isometry3d::Identity();  // lidar(t_i) -> output frame
+  Eigen::Isometry3d T_cached  = Eigen::Isometry3d::Identity();  // lidar(t_i) -> lidar(t_ref)
   bool              cached_ok = false;
 
   size_t n_out          = 0;
@@ -457,7 +445,7 @@ bool CloudDeskewNode::deskew(const PendingCloud& pending) {
 
       if (cached_ok) {
         const Eigen::Isometry3d T_ol_i = *T_ob_i * *T_bl;
-        T_cached                       = to_odom ? T_ol_i : Eigen::Isometry3d(T_ol_ref_inv * T_ol_i);
+        T_cached                       = T_ol_ref_inv * T_ol_i;
       }
     }
 
@@ -467,8 +455,7 @@ bool CloudDeskewNode::deskew(const PendingCloud& pending) {
       p = T_cached * p;
     } else {
       // should not happen (the whole frame span is covered by the buffer) unless there is a gap in the odometry,
-      // fall back to the frame reference pose
-      p = to_odom ? Eigen::Vector3d(T_ol_ref * p) : p;
+      // leave the point as is (frame reference pose)
       n_failed_poses++;
     }
 

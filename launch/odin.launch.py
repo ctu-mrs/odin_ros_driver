@@ -83,7 +83,6 @@ def generate_launch_description():
             {'cloud_in_topic': "odin1/cloud_raw"},
             {'odom_topic': "odin1/odometry_highfreq"},
             {'cloud_out_topic': "odin1/cloud_deskewed"},
-            {'output_mode': "odom"},  # "odom" or "lidar"
             {'time_offset': 0.0},     # [s] correction of the cloud stamp, tune if a fast rotation still smears
             {'max_wait': 0.5},
             {'odom_buffer_duration': 2.0},
