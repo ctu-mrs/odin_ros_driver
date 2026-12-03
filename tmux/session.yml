@@ -8,20 +8,20 @@ tmux_options: -f /etc/ctu-mrs/tmux.conf
 startup_window: livox
 pre_window: export UAV_NAME=uav1;
             export USE_SIM_TIME="false";
-            export RMW_IMPLEMENTATION=rmw_zenoh_cpp
+            export RMW_IMPLEMENTATION=${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}
 windows:
   - router:
       layout: tiled
       panes:
-        - ros2 run rmw_zenoh_cpp rmw_zenohd
+        - if [ "$RMW_IMPLEMENTATION" = "rmw_zenoh_cpp" ]; then ros2 run rmw_zenoh_cpp rmw_zenohd; else echo "RMW_IMPLEMENTATION=$RMW_IMPLEMENTATION, the zenoh router is not needed"; fi
   - odin:
       layout: tiled
       panes:
         - ros2 launch odin_ros_driver odin.launch.py
-  # - rviz:
-  #     layout: tiled
-  #     panes:
-  #       - ros2 run rviz2 rviz2 -d ./rviz.rviz
+  - rviz:
+      layout: tiled
+      panes:
+        - ros2 run rviz2 rviz2 -d ./rviz.rviz
   - foxglove_bridge:
       layout: tiled
       panes:
