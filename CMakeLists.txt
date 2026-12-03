@@ -219,6 +219,12 @@ ament_target_dependencies(image_overlay_node
     rclcpp sensor_msgs cv_bridge image_transport message_filters
 )
 
+# cloud_deskew_node
+add_executable(cloud_deskew_node src/cloud_deskew_node.cpp)
+ament_target_dependencies(cloud_deskew_node
+    rclcpp sensor_msgs nav_msgs tf2 tf2_ros
+)
+
 # ARM platform specific link options
 if(TARGET_PLATFORM STREQUAL "arm")
     set_target_properties(host_sdk_sample PROPERTIES
@@ -234,6 +240,7 @@ install(TARGETS
     pcd2depth_ros2_node
     cloud_reprojection_ros2_node
     image_overlay_node
+    cloud_deskew_node
     depth_image_ros2_node_lib
     pointcloud_depth_converter_ros2
     cloud_reprojector_ros2

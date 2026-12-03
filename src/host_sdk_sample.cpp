@@ -128,6 +128,7 @@ int g_sendimu               = 1;
 int g_senddtof              = 1;
 int g_sendodom              = 1;
 int g_send_odom_baselink_tf = 0;
+int g_send_odom_baselink_tf_highfreq = 0;
 
 // SDK IMU smooth sending configuration
 int g_enable_imu_smooth              = 0;
@@ -1745,6 +1746,7 @@ int main(int argc, char* argv[]) {
     g_rgb_fps               = get_key_value("rgb_fps", g_dtof_fps == 145 ? 145 : 100);  // must pair with dtof_fps
     g_sendodom              = get_key_value("sendodom", 1);
     g_send_odom_baselink_tf = get_key_value("send_odom_baselink_tf", 0);
+    g_send_odom_baselink_tf_highfreq = get_key_value("send_odom_baselink_tf_highfreq", 0);
     g_sendcloudslam         = get_key_value("sendcloudslam", 0);
     g_sendcloudrender       = get_key_value("sendcloudrender", 1);
     g_sendrgb_compressed    = get_key_value("sendrgbcompressed", 1);

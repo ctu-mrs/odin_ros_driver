@@ -89,6 +89,7 @@ enum class OdometryType
 
 extern int g_log_level;
 extern int g_sendcloudrender;
+extern int g_send_odom_baselink_tf_highfreq;
 extern int g_use_host_ros_time;
 double     get_ptp_smoothed_delay();
 double     get_ptp_smoothed_offset();
@@ -1383,6 +1384,21 @@ public:
       } break;
 
       case OdometryType::HIGHFREQ: {
+
+        // odom -> body TF also from the high-rate odometry (~100 Hz), so that TF lookups between
+        // the 10 Hz standard odometry samples are not linearly interpolated over 100 ms.
+        // The stamps never coincide with the standard odometry ones, so both sources can be active.
+        if (g_send_odom_baselink_tf_highfreq) {
+          geometry_msgs::msg::TransformStamped transformStamped;
+          transformStamped.header.stamp            = msg.header.stamp;
+          transformStamped.header.frame_id         = odom_frame;
+          transformStamped.child_frame_id          = body_frame;
+          transformStamped.transform.translation.x = msg.pose.pose.position.x;
+          transformStamped.transform.translation.y = msg.pose.pose.position.y;
+          transformStamped.transform.translation.z = msg.pose.pose.position.z;
+          transformStamped.transform.rotation      = msg.pose.pose.orientation;
+          tf_broadcaster->sendTransform(transformStamped);
+        }
 
         odom_highfreq_publisher_.publish(std::move(msg));
 

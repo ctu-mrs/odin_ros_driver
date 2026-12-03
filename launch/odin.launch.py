@@ -5,6 +5,7 @@ import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
@@ -60,6 +61,38 @@ def generate_launch_description():
             {'config': config}
         ]
     ))
+
+    # #{ cloud deskewing
+
+    deskew_cloud = LaunchConfiguration('deskew_cloud')
+
+    ld.add_action(DeclareLaunchArgument(
+        'deskew_cloud',
+        default_value='true',
+        description="Run the cloud_raw deskewing node (publishes odin1/cloud_deskewed).",
+    ))
+
+    ld.add_action(Node(
+        package='odin_ros_driver',
+        executable='cloud_deskew_node',
+        name='cloud_deskew',
+        output='screen',
+        namespace=uav_name,
+        condition=IfCondition(deskew_cloud),
+        parameters=[
+            {'cloud_in_topic': "odin1/cloud_raw"},
+            {'odom_topic': "odin1/odometry_highfreq"},
+            {'cloud_out_topic': "odin1/cloud_deskewed"},
+            {'output_mode': "odom"},  # "odom" or "lidar"
+            {'time_offset': 0.0},     # [s] correction of the cloud stamp, tune if a fast rotation still smears
+            {'max_wait': 0.5},
+            {'odom_buffer_duration': 2.0},
+            {'max_odom_gap': 0.15},
+            {'remove_invalid': True},
+        ]
+    ))
+
+    # #} end of cloud deskewing
 
     # ld.add_action(
     #     # Nodes under test

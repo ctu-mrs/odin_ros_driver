@@ -116,6 +116,7 @@ private:
         "imu_smooth_frequency",
         "sendodom",
         "send_odom_baselink_tf",
+        "send_odom_baselink_tf_highfreq",
         "tf_extra_publish_rate",
         "senddtof",
         "cloud_raw_confidence_threshold",
