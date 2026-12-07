@@ -145,10 +145,10 @@ target_link_libraries(host_sdk_sample
 rosidl_get_typesupport_target(cpp_typesupport_target ${PROJECT_NAME} "rosidl_typesupport_cpp")
 target_link_libraries(host_sdk_sample "${cpp_typesupport_target}")
 
-ament_target_dependencies(host_sdk_sample
-    rclcpp std_msgs sensor_msgs nav_msgs visualization_msgs
-    cv_bridge image_transport tf2 tf2_ros geometry_msgs
-    tf2_geometry_msgs ament_index_cpp
+target_link_libraries(host_sdk_sample
+    rclcpp::rclcpp ${std_msgs_TARGETS} ${sensor_msgs_TARGETS} ${nav_msgs_TARGETS} ${visualization_msgs_TARGETS}
+    cv_bridge::cv_bridge image_transport::image_transport tf2::tf2 tf2_ros::tf2_ros ${geometry_msgs_TARGETS}
+    tf2_geometry_msgs::tf2_geometry_msgs ament_index_cpp::ament_index_cpp
 )
 
 # pointcloud_depth_converter_ros2
@@ -167,9 +167,10 @@ target_link_libraries(depth_image_ros2_node_lib
     ${PCL_LIBRARIES}
     mrs_lib::mrs_lib
 )
-ament_target_dependencies(depth_image_ros2_node_lib
-    rclcpp sensor_msgs std_msgs cv_bridge image_transport pcl_conversions message_filters
+target_link_libraries(depth_image_ros2_node_lib
+    rclcpp::rclcpp ${sensor_msgs_TARGETS} ${std_msgs_TARGETS} cv_bridge::cv_bridge image_transport::image_transport ${pcl_conversions_TARGETS} ${pcl_conversions_LIBRARIES} message_filters::message_filters
 )
+target_include_directories(depth_image_ros2_node_lib PUBLIC ${pcl_conversions_INCLUDE_DIRS})
 
 # pcd2depth_ros2_node
 add_executable(pcd2depth_ros2_node src/pcd2depth_ros2.cpp)
@@ -180,9 +181,10 @@ target_link_libraries(pcd2depth_ros2_node
     yaml-cpp
     mrs_lib::mrs_lib
 )
-ament_target_dependencies(pcd2depth_ros2_node
-    rclcpp sensor_msgs std_msgs cv_bridge image_transport pcl_conversions message_filters
+target_link_libraries(pcd2depth_ros2_node
+    rclcpp::rclcpp ${sensor_msgs_TARGETS} ${std_msgs_TARGETS} cv_bridge::cv_bridge image_transport::image_transport ${pcl_conversions_TARGETS} ${pcl_conversions_LIBRARIES} message_filters::message_filters
 )
+target_include_directories(pcd2depth_ros2_node PUBLIC ${pcl_conversions_INCLUDE_DIRS})
 
 # cloud_reprojector_ros2
 add_library(cloud_reprojector_ros2 src/cloud_reprojector.cpp)
@@ -203,9 +205,10 @@ target_link_libraries(cloud_reprojection_ros2_node
     yaml-cpp
     mrs_lib::mrs_lib
 )
-ament_target_dependencies(cloud_reprojection_ros2_node
-    rclcpp sensor_msgs nav_msgs cv_bridge image_transport pcl_conversions message_filters
+target_link_libraries(cloud_reprojection_ros2_node
+    rclcpp::rclcpp ${sensor_msgs_TARGETS} ${nav_msgs_TARGETS} cv_bridge::cv_bridge image_transport::image_transport ${pcl_conversions_TARGETS} ${pcl_conversions_LIBRARIES} message_filters::message_filters
 )
+target_include_directories(cloud_reprojection_ros2_node PUBLIC ${pcl_conversions_INCLUDE_DIRS})
 
 # image_overlay_node
 add_executable(image_overlay_node src/image_overlay_node.cpp)
@@ -215,14 +218,14 @@ target_link_libraries(image_overlay_node
     mrs_lib::mrs_lib
 )
 
-ament_target_dependencies(image_overlay_node
-    rclcpp sensor_msgs cv_bridge image_transport message_filters
+target_link_libraries(image_overlay_node
+    rclcpp::rclcpp ${sensor_msgs_TARGETS} cv_bridge::cv_bridge image_transport::image_transport message_filters::message_filters
 )
 
 # cloud_deskew_node
 add_executable(cloud_deskew_node src/cloud_deskew_node.cpp)
-ament_target_dependencies(cloud_deskew_node
-    rclcpp sensor_msgs nav_msgs tf2 tf2_ros
+target_link_libraries(cloud_deskew_node
+    rclcpp::rclcpp ${sensor_msgs_TARGETS} ${nav_msgs_TARGETS} tf2::tf2 tf2_ros::tf2_ros
 )
 
 # ARM platform specific link options
