@@ -19,7 +19,7 @@ limitations under the License.
 #include <fstream>
 #include <string>
 #include "depth_image_ros2_node.hpp"
-#include <rcpputils/filesystem_helper.hpp>
+#include <filesystem>
 bool fileExists(const std::string& filename) {
     struct stat buffer;
     return (stat(filename.c_str(), &buffer) == 0);
@@ -119,14 +119,18 @@ bool loadCalibParameters(std::shared_ptr<rclcpp::Node> node, const std::string& 
     }
 }
 std::string get_package_source_directory() {
-    // 使用 rcpputils::fs::path 替代 std::filesystem::path
-    rcpputils::fs::path current_file(__FILE__);
+    // 使用 std::filesystem::path（rcpputils::fs 在 ROS 2 Lyrical 中已移除）
+    std::filesystem::path current_file(__FILE__);
     
     // 回溯到包根目录
     auto path = current_file.parent_path();
     
-    // 使用 rcpputils::fs::exists 替代 std::filesystem::exists
-    while (!path.empty() && !rcpputils::fs::exists(path / "package.xml")) {
+    // 使用 std::filesystem::exists；根目录的 parent_path() 是其自身，需显式终止
+    while (!path.empty() && !std::filesystem::exists(path / "package.xml")) {
+        if (path == path.parent_path()) {
+            path.clear();
+            break;
+        }
         path = path.parent_path();
     }
     
