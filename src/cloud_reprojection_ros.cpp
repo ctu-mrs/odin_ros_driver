@@ -22,6 +22,16 @@ limitations under the License.
     #include <functional>
     #include <yaml-cpp/yaml.h>
     #include <rcpputils/filesystem_helper.hpp>
+    #include <rclcpp/version.h>
+
+// message_filters takes rclcpp::QoS since ROS 2 Kilted (rclcpp 29), rmw_qos_profile_t before
+static inline auto message_filters_default_qos() {
+#if RCLCPP_VERSION_MAJOR >= 29
+  return rclcpp::QoS(rclcpp::QoSInitialization::from_rmw(rmw_qos_profile_default), rmw_qos_profile_default);
+#else
+  return rmw_qos_profile_default;
+#endif
+}
 #else
     #include <boost/bind.hpp>
 #endif
@@ -66,9 +76,9 @@ CloudReprojectionRosNode::CloudReprojectionRosNode(const rclcpp::NodeOptions& op
         << "\n  wiwc_topic: " << wiwc_topic_
         << "\n  reprojected_image_topic: " << reprojected_image_topic_);
 
-    cloud_sub_.subscribe(this, cloud_slam_topic_);
-    odom_sub_.subscribe(this, odometry_topic_);
-    wiwc_sub_.subscribe(this, wiwc_topic_);
+    cloud_sub_.subscribe(this, cloud_slam_topic_, message_filters_default_qos());
+    odom_sub_.subscribe(this, odometry_topic_, message_filters_default_qos());
+    wiwc_sub_.subscribe(this, wiwc_topic_, message_filters_default_qos());
 
     sync_ = std::make_shared<Sync>(MySyncPolicy(10), cloud_sub_, odom_sub_, wiwc_sub_);
     sync_->registerCallback(std::bind(&CloudReprojectionRosNode::syncCallback, this, 

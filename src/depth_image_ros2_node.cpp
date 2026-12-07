@@ -12,6 +12,17 @@ limitations under the License.
 */
 
 #include "depth_image_ros2_node.hpp"
+
+#include <rclcpp/version.h>
+
+// message_filters takes rclcpp::QoS since ROS 2 Kilted (rclcpp 29), rmw_qos_profile_t before
+static inline auto message_filters_default_qos() {
+#if RCLCPP_VERSION_MAJOR >= 29
+  return rclcpp::QoS(rclcpp::QoSInitialization::from_rmw(rmw_qos_profile_default), rmw_qos_profile_default);
+#else
+  return rmw_qos_profile_default;
+#endif
+}
 #include <functional>
 
 DepthImageRos2Node::DepthImageRos2Node(const rclcpp::NodeOptions & options)
@@ -37,9 +48,9 @@ DepthImageRos2Node::DepthImageRos2Node(const rclcpp::NodeOptions & options)
 
 void DepthImageRos2Node::initialize()
 {
-    cloud_sub_.subscribe(this, cloud_raw_topic_);
-    color_compressed_sub_.subscribe(this, color_compressed_topic_);
-    color_sub_.subscribe(this, color_raw_topic_);
+    cloud_sub_.subscribe(this, cloud_raw_topic_, message_filters_default_qos());
+    color_compressed_sub_.subscribe(this, color_compressed_topic_, message_filters_default_qos());
+    color_sub_.subscribe(this, color_raw_topic_, message_filters_default_qos());
 
     sync_ = std::make_shared<Sync>(MySyncPolicy(10), cloud_sub_, color_sub_);
     sync_->registerCallback(std::bind(&DepthImageRos2Node::syncCallback, this, 
