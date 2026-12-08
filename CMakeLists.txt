@@ -66,6 +66,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(PkgConfig REQUIRED)
 find_package(OpenCV REQUIRED)
 find_package(Eigen3 REQUIRED)
+# Ubuntu 26.04's VTK links VTK::jsoncpp to JsonCpp::JsonCpp without defining it, load jsoncpp's
+# own CMake config (which defines JsonCpp::JsonCpp) before PCL pulls in VTK
+find_package(jsoncpp QUIET)
+
 find_package(PCL REQUIRED)
 find_package(yaml-cpp REQUIRED)
 find_package(OpenSSL REQUIRED)
