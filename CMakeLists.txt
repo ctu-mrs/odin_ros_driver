@@ -155,6 +155,13 @@ target_link_libraries(host_sdk_sample
     tf2_geometry_msgs::tf2_geometry_msgs ament_index_cpp::ament_index_cpp
 )
 
+set(ROS2_IMAGE_TARGETS
+    rclcpp::rclcpp ${sensor_msgs_TARGETS} cv_bridge::cv_bridge image_transport::image_transport message_filters::message_filters
+)
+set(ROS2_PCL_CONVERSIONS_TARGETS
+    ${pcl_conversions_TARGETS} ${pcl_conversions_LIBRARIES}
+)
+
 # pointcloud_depth_converter_ros2
 add_library(pointcloud_depth_converter_ros2 src/pointcloud_depth_converter.cpp)
 target_link_libraries(pointcloud_depth_converter_ros2
@@ -172,7 +179,7 @@ target_link_libraries(depth_image_ros2_node_lib
     mrs_lib::mrs_lib
 )
 target_link_libraries(depth_image_ros2_node_lib
-    rclcpp::rclcpp ${sensor_msgs_TARGETS} ${std_msgs_TARGETS} cv_bridge::cv_bridge image_transport::image_transport ${pcl_conversions_TARGETS} ${pcl_conversions_LIBRARIES} message_filters::message_filters
+    ${ROS2_IMAGE_TARGETS} ${std_msgs_TARGETS} ${ROS2_PCL_CONVERSIONS_TARGETS}
 )
 target_include_directories(depth_image_ros2_node_lib PUBLIC ${pcl_conversions_INCLUDE_DIRS})
 
@@ -186,7 +193,7 @@ target_link_libraries(pcd2depth_ros2_node
     mrs_lib::mrs_lib
 )
 target_link_libraries(pcd2depth_ros2_node
-    rclcpp::rclcpp ${sensor_msgs_TARGETS} ${std_msgs_TARGETS} cv_bridge::cv_bridge image_transport::image_transport ${pcl_conversions_TARGETS} ${pcl_conversions_LIBRARIES} message_filters::message_filters
+    ${ROS2_IMAGE_TARGETS} ${std_msgs_TARGETS} ${ROS2_PCL_CONVERSIONS_TARGETS}
 )
 target_include_directories(pcd2depth_ros2_node PUBLIC ${pcl_conversions_INCLUDE_DIRS})
 
@@ -210,7 +217,7 @@ target_link_libraries(cloud_reprojection_ros2_node
     mrs_lib::mrs_lib
 )
 target_link_libraries(cloud_reprojection_ros2_node
-    rclcpp::rclcpp ${sensor_msgs_TARGETS} ${nav_msgs_TARGETS} cv_bridge::cv_bridge image_transport::image_transport ${pcl_conversions_TARGETS} ${pcl_conversions_LIBRARIES} message_filters::message_filters
+    ${ROS2_IMAGE_TARGETS} ${nav_msgs_TARGETS} ${ROS2_PCL_CONVERSIONS_TARGETS}
 )
 target_include_directories(cloud_reprojection_ros2_node PUBLIC ${pcl_conversions_INCLUDE_DIRS})
 
@@ -223,7 +230,7 @@ target_link_libraries(image_overlay_node
 )
 
 target_link_libraries(image_overlay_node
-    rclcpp::rclcpp ${sensor_msgs_TARGETS} cv_bridge::cv_bridge image_transport::image_transport message_filters::message_filters
+    ${ROS2_IMAGE_TARGETS}
 )
 
 # cloud_deskew_node
