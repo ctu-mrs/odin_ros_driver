@@ -757,7 +757,12 @@ std::string get_package_source_directory() {
 
   // 回溯到包根目录（包含package.xml的目录）
   auto path = current_file.parent_path();
+  // 根目录的 parent_path() 是其自身，需显式终止 (the parent of "/" is "/")
   while (!path.empty() && !std::filesystem::exists(path / "package.xml")) {
+    if (path == path.parent_path()) {
+      path.clear();
+      break;
+    }
     path = path.parent_path();
   }
 
