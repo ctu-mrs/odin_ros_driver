@@ -86,6 +86,14 @@ find_package(nav_msgs REQUIRED)
 find_package(visualization_msgs REQUIRED)
 find_package(cv_bridge REQUIRED)
 find_package(pcl_conversions REQUIRED)
+# Jazzy's pcl_conversions exports no target, only variables (Lyrical: pcl_conversions::pcl_conversions)
+if(NOT TARGET pcl_conversions::pcl_conversions)
+  add_library(pcl_conversions::pcl_conversions INTERFACE IMPORTED)
+  set_target_properties(pcl_conversions::pcl_conversions PROPERTIES
+    INTERFACE_INCLUDE_DIRECTORIES "${pcl_conversions_INCLUDE_DIRS}"
+    INTERFACE_LINK_LIBRARIES "${pcl_conversions_LIBRARIES}"
+  )
+endif()
 find_package(message_filters REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
@@ -158,9 +166,6 @@ target_link_libraries(host_sdk_sample
 set(ROS2_IMAGE_TARGETS
     rclcpp::rclcpp ${sensor_msgs_TARGETS} cv_bridge::cv_bridge image_transport::image_transport message_filters::message_filters
 )
-set(ROS2_PCL_CONVERSIONS_TARGETS
-    ${pcl_conversions_TARGETS} ${pcl_conversions_LIBRARIES}
-)
 
 # pointcloud_depth_converter_ros2
 add_library(pointcloud_depth_converter_ros2 src/pointcloud_depth_converter.cpp)
@@ -179,9 +184,8 @@ target_link_libraries(depth_image_ros2_node_lib
     mrs_lib::mrs_lib
 )
 target_link_libraries(depth_image_ros2_node_lib
-    ${ROS2_IMAGE_TARGETS} ${std_msgs_TARGETS} ${ROS2_PCL_CONVERSIONS_TARGETS}
+    ${ROS2_IMAGE_TARGETS} ${std_msgs_TARGETS} pcl_conversions::pcl_conversions
 )
-target_include_directories(depth_image_ros2_node_lib PUBLIC ${pcl_conversions_INCLUDE_DIRS})
 
 # pcd2depth_ros2_node
 add_executable(pcd2depth_ros2_node src/pcd2depth_ros2.cpp)
@@ -192,10 +196,6 @@ target_link_libraries(pcd2depth_ros2_node
     yaml-cpp
     mrs_lib::mrs_lib
 )
-target_link_libraries(pcd2depth_ros2_node
-    ${ROS2_IMAGE_TARGETS} ${std_msgs_TARGETS} ${ROS2_PCL_CONVERSIONS_TARGETS}
-)
-target_include_directories(pcd2depth_ros2_node PUBLIC ${pcl_conversions_INCLUDE_DIRS})
 
 # cloud_reprojector_ros2
 add_library(cloud_reprojector_ros2 src/cloud_reprojector.cpp)
@@ -217,9 +217,8 @@ target_link_libraries(cloud_reprojection_ros2_node
     mrs_lib::mrs_lib
 )
 target_link_libraries(cloud_reprojection_ros2_node
-    ${ROS2_IMAGE_TARGETS} ${nav_msgs_TARGETS} ${ROS2_PCL_CONVERSIONS_TARGETS}
+    ${ROS2_IMAGE_TARGETS} ${nav_msgs_TARGETS} pcl_conversions::pcl_conversions
 )
-target_include_directories(cloud_reprojection_ros2_node PUBLIC ${pcl_conversions_INCLUDE_DIRS})
 
 # image_overlay_node
 add_executable(image_overlay_node src/image_overlay_node.cpp)

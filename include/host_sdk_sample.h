@@ -109,8 +109,8 @@ double     get_ptp_smoothed_offset();
 #include <nav_msgs/msg/path.hpp>
 #include <sensor_msgs/msg/point_field.hpp>
 #include <tf2/LinearMath/Quaternion.hpp>
-#include <tf2_ros/transform_broadcaster.h>
-#include <tf2_ros/static_transform_broadcaster.h>
+#include <tf2_ros/transform_broadcaster.hpp>
+#include <tf2_ros/static_transform_broadcaster.hpp>
 #include <mrs_lib/publisher_handler.h>
 
 namespace ros

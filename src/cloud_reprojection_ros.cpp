@@ -21,17 +21,7 @@ limitations under the License.
 #ifdef ROS2
     #include <functional>
     #include <yaml-cpp/yaml.h>
-    #include <rcpputils/filesystem_helper.hpp>
-    #include <rclcpp/version.h>
-
-// message_filters takes rclcpp::QoS since ROS 2 Kilted (rclcpp 29), rmw_qos_profile_t before
-static inline auto message_filters_default_qos() {
-#if RCLCPP_VERSION_MAJOR >= 29
-  return rclcpp::QoS(rclcpp::QoSInitialization::from_rmw(rmw_qos_profile_default), rmw_qos_profile_default);
-#else
-  return rmw_qos_profile_default;
-#endif
-}
+    #include "message_filters_qos.hpp"
 #else
     #include <boost/bind.hpp>
 #endif

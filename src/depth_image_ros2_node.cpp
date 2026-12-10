@@ -12,17 +12,8 @@ limitations under the License.
 */
 
 #include "depth_image_ros2_node.hpp"
+#include "message_filters_qos.hpp"
 
-#include <rclcpp/version.h>
-
-// message_filters takes rclcpp::QoS since ROS 2 Kilted (rclcpp 29), rmw_qos_profile_t before
-static inline auto message_filters_default_qos() {
-#if RCLCPP_VERSION_MAJOR >= 29
-  return rclcpp::QoS(rclcpp::QoSInitialization::from_rmw(rmw_qos_profile_default), rmw_qos_profile_default);
-#else
-  return rmw_qos_profile_default;
-#endif
-}
 #include <functional>
 
 DepthImageRos2Node::DepthImageRos2Node(const rclcpp::NodeOptions & options)
